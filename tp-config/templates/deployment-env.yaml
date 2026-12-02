@@ -1,0 +1,53 @@
+# Method 1: inject ConfigMap / Secret keys as environment variables
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "tp-config.fullname" . }}-env
+  labels:
+    {{- include "tp-config.labels" . | nindent 4 }}
+    app.kubernetes.io/component: env-demo
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "tp-config.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: env-demo
+  template:
+    metadata:
+      annotations:
+        {{- include "tp-config.checksumAnnotations" . | nindent 8 }}
+      labels:
+        {{- include "tp-config.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: env-demo
+        app: env-demo
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: app
+          image: {{ include "tp-config.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # NOTE: printing a password is done here only for the lab demo.
+          # "trap ... TERM" + "sleep & wait" lets the pod stop immediately on SIGTERM.
+          command: ["sh", "-c", "trap 'exit 0' TERM; echo USER=$USER, PASS=$PASS, COLOR=$COLOR && sleep {{ .Values.sleepSeconds }} & wait"]
+          env:
+            - name: USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "tp-config.secretName" . }}
+                  key: username
+            - name: PASS
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "tp-config.secretName" . }}
+                  key: password
+            - name: COLOR
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "tp-config.configMapName" . }}
+                  key: color
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}

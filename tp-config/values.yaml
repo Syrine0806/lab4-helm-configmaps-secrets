@@ -1,0 +1,54 @@
+# Default values for tp-config.
+# This is a YAML-formatted file.
+
+nameOverride: ""
+fullnameOverride: ""
+
+image:
+  repository: busybox
+  # Pin an explicit tag (never rely on "latest")
+  tag: "1.37.0"
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+
+# How long the demo containers stay alive after printing their output
+sleepSeconds: 3600
+
+# Non-sensitive configuration -> rendered into the ConfigMap
+app:
+  name: myapp
+  env: dev
+  color: yellow
+
+# Sensitive configuration -> rendered into the Secret.
+# Best practice: real credentials are NOT committed to Git.
+# Provide them at install time with a git-ignored file:
+#   helm install tp-config ./tp-config -f tp-config/values-secret.yaml
+# (see values-secret.example.yaml) or with --set / an external secret manager.
+secret:
+  username: ""
+  password: ""
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 16Mi
+  limits:
+    cpu: 50m
+    memory: 32Mi

@@ -1,0 +1,43 @@
+# Method 2: mount the ConfigMap as files in a volume
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "tp-config.fullname" . }}-volume
+  labels:
+    {{- include "tp-config.labels" . | nindent 4 }}
+    app.kubernetes.io/component: volume-demo
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "tp-config.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: volume-demo
+  template:
+    metadata:
+      annotations:
+        {{- include "tp-config.checksumAnnotations" . | nindent 8 }}
+      labels:
+        {{- include "tp-config.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: volume-demo
+        app: volume-demo
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: app
+          image: {{ include "tp-config.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["sh", "-c", "trap 'exit 0' TERM; cat /config/app.properties && sleep {{ .Values.sleepSeconds }} & wait"]
+          volumeMounts:
+            - name: config-volume
+              mountPath: /config
+              readOnly: true
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: config-volume
+          configMap:
+            name: {{ include "tp-config.configMapName" . }}

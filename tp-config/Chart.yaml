@@ -1,0 +1,13 @@
+apiVersion: v2
+name: tp-config
+description: Lab 4 - Injection de ConfigMap et Secret dans des Pods (env, volume, args) avec Helm
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+maintainers:
+  - name: Syrine Guesmi
+    url: https://github.com/Syrine0806
+keywords:
+  - configmap
+  - secret
+  - helm

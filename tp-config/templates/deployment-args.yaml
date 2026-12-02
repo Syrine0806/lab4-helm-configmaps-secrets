@@ -1,0 +1,57 @@
+# Method 3: use ConfigMap / Secret values in the command arguments
+# (values are read from read-only mounted volumes)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "tp-config.fullname" . }}-args
+  labels:
+    {{- include "tp-config.labels" . | nindent 4 }}
+    app.kubernetes.io/component: args-demo
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "tp-config.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: args-demo
+  template:
+    metadata:
+      annotations:
+        {{- include "tp-config.checksumAnnotations" . | nindent 8 }}
+      labels:
+        {{- include "tp-config.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: args-demo
+        app: args-demo
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: app
+          image: {{ include "tp-config.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["sh", "-c"]
+          args:
+            - |
+              trap 'exit 0' TERM
+              echo "Running with user=$(cat /secret/username) and color=$(cat /config/color)"
+              sleep {{ .Values.sleepSeconds }} & wait
+          volumeMounts:
+            - name: secret-volume
+              mountPath: /secret
+              readOnly: true
+            - name: config-volume
+              mountPath: /config
+              readOnly: true
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: secret-volume
+          secret:
+            secretName: {{ include "tp-config.secretName" . }}
+            # owner + group read only (group = fsGroup)
+            defaultMode: 0440
+        - name: config-volume
+          configMap:
+            name: {{ include "tp-config.configMapName" . }}

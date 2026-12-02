@@ -1,0 +1,11 @@
+# Local secret values (never commit credentials)
+values-secret.yaml
+**/values-secret.yaml
+
+# Helm packaging artefacts
+*.tgz
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

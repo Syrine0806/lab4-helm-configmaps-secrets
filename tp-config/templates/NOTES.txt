@@ -1,0 +1,18 @@
+Release "{{ .Release.Name }}" installed in namespace "{{ .Release.Namespace }}".
+
+ConfigMap : {{ include "tp-config.configMapName" . }}
+Secret    : {{ include "tp-config.secretName" . }}
+
+1. Check the pods:
+   kubectl get pods -n {{ .Release.Namespace }} -l app.kubernetes.io/instance={{ .Release.Name }}
+
+2. Read the logs of each injection method:
+   kubectl logs -n {{ .Release.Namespace }} -l app=env-demo      # environment variables
+   kubectl logs -n {{ .Release.Namespace }} -l app=volume-demo   # volume mount
+   kubectl logs -n {{ .Release.Namespace }} -l app=args-demo     # command arguments
+
+3. Decode a Secret value:
+   kubectl get secret {{ include "tp-config.secretName" . }} -n {{ .Release.Namespace }} -o jsonpath='{.data.username}' | base64 --decode
+
+4. Run the chart tests:
+   helm test {{ .Release.Name }} -n {{ .Release.Namespace }} --logs

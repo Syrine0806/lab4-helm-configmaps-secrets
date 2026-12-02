@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "tp-config.configMapName" . }}
+  labels:
+    {{- include "tp-config.labels" . | nindent 4 }}
+data:
+  app.properties: |
+    app.name={{ .Values.app.name }}
+    app.env={{ .Values.app.env }}
+  color: {{ .Values.app.color | quote }}
